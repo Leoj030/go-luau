@@ -706,7 +706,7 @@ func TestOptionalLibraries(t *testing.T) {
 	}
 	t.Cleanup(L.Close)
 
-		if err := L.DoString(`hasClass = class ~= nil`); err != nil {
+	if err := L.DoString(`hasClass = class ~= nil`); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := L.GetGlobal("hasClass"); got != true {
