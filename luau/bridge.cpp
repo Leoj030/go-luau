@@ -303,7 +303,6 @@ static const LibEntry kLibs[] = {
     { BRIDGE_LIB_MATH,      "math",      luaopen_math },
     { BRIDGE_LIB_DEBUG,     "debug",     luaopen_debug },
     { BRIDGE_LIB_VECTOR,    "vector",    luaopen_vector },
-    { BRIDGE_LIB_INTEGER,   "integer",   luaopen_integer },
 };
 
 static int open_libs(lua_State* L, unsigned libs) {

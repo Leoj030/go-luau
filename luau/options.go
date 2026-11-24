@@ -21,20 +21,19 @@ const (
 	LibMath      Lib = C.BRIDGE_LIB_MATH
 	LibDebug     Lib = C.BRIDGE_LIB_DEBUG
 	LibVector    Lib = C.BRIDGE_LIB_VECTOR
-	LibInteger   Lib = C.BRIDGE_LIB_INTEGER
 
 	// LibNone opens no libraries at all, not even the base library.
 	LibNone Lib = C.BRIDGE_LIB_NONE
 
 	// LibDefault is the set a zero-value Options opens: what luaL_openlibs
-	// opens in the vendored Luau version. It leaves out LibClass and
-	// LibInteger, which Luau provides but does not open by default.
+	// opens in the vendored Luau version. It leaves out LibClass, which Luau
+	// provides but does not open by default.
 	LibDefault = LibBase | LibCoroutine | LibTable | LibOS | LibString | LibBit32 |
 		LibBuffer | LibUTF8 | LibMath | LibDebug | LibVector
 
 	// LibAll opens every library this binding knows about, including the
 	// ones that are off by default.
-	LibAll = LibDefault | LibClass | LibInteger
+	LibAll = LibDefault | LibClass
 )
 
 // Configures a new State.

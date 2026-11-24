@@ -706,22 +706,16 @@ func TestOptionalLibraries(t *testing.T) {
 	}
 	t.Cleanup(L.Close)
 
-	if err := L.DoString(`hasClass = class ~= nil  hasInteger = integer ~= nil`); err != nil {
+		if err := L.DoString(`hasClass = class ~= nil`); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"hasClass", "hasInteger"} {
-		if got, _ := L.GetGlobal(name); got != true {
-			t.Errorf("%s = %v, want true", name, got)
-		}
+	if got, _ := L.GetGlobal("hasClass"); got != true {
+		t.Errorf("hasClass = %v, want true", got)
 	}
-
-	// A default state does not have them.
 	d := newState(t)
-	d.DoString(`hasClass = class ~= nil  hasInteger = integer ~= nil`)
-	for _, name := range []string{"hasClass", "hasInteger"} {
-		if got, _ := d.GetGlobal(name); got != false {
-			t.Errorf("default state: %s = %v, want false", name, got)
-		}
+	d.DoString(`hasClass = class ~= nil`)
+	if got, _ := d.GetGlobal("hasClass"); got != false {
+		t.Errorf("default state: hasClass = %v, want false", got)
 	}
 }
 

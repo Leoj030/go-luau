@@ -197,7 +197,7 @@ Script failures come back as `*luau.Error`, reachable with `errors.As`. `errors.
 - **Finalizers run during garbage collection.** `Finalize` must be quick and must not call back into the `State`.
 - **`collectgarbage` isn't exposed to scripts** by the vendored Luau version. Use `L.GC()` from Go, or register your own function that calls it.
 - **Invalid stack indices return errors**, not crashes. Luau itself is unsafe to query out of range, so the binding checks in Go first.
-- **Default libraries.** A zero-value `Options` opens what `luaL_openlibs` opens (`LibDefault`). `LibAll` additionally enables `class` and `integer`, and `LibNone` opens nothing, not even `print`.
+- **Default libraries.** A zero-value `Options` opens what `luaL_openlibs` opens (`LibDefault`). `LibAll` additionally enables `class` and `LibNone` opens nothing, not even `print`.
 - **Memory limits are in bytes** and count everything the state allocates. Hitting the limit fails the running script with an error wrapping `ErrMemory`, and the state stays usable after a `GC()`.
 - **`Sandbox` comes last.** It makes the globals table read-only for scripts *and* for the host, so call `SetGlobal`, `Register`, `RegisterModule` and the like first.
 - **Call `Interrupt` only on a live state.** `WatchContext` handles this for you: call its returned `stop` function before `Close`.
@@ -231,7 +231,6 @@ What the binding doesn't do yet:
 - **Cancellation is cooperative.** `Interrupt` stops Luau code at safepoints (loops and calls). It can't stop a Go function that blocks.
 - **The memory limit covers Luau's allocations only.** Go-side memory (the function registry, userdata handles, large values built in callbacks) isn't counted.
 - **Only nil, bool, number and string convert to Go values.** Reading other types, such as tables, functions, vectors and buffers, with `Get` returns an error. Use the table and reference functions instead.
-- **Table keys are limited** to strings and integers.
 - **No column for runtime errors.** This is a limit of Luau's bytecode, not of the binding.
 - **No debugger support.** Breakpoints, `lua_resumeerror`, and the debug hooks aren't wrapped.
 - **A `State` is not safe for concurrent use,** apart from `Interrupt`. Use one goroutine per state, or add your own locking.

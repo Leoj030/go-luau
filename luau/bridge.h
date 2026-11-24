@@ -25,7 +25,6 @@ extern "C" {
         BRIDGE_LIB_MATH      = 1 << 9,
         BRIDGE_LIB_DEBUG     = 1 << 10,
         BRIDGE_LIB_VECTOR    = 1 << 11,
-        BRIDGE_LIB_INTEGER   = 1 << 12,
         BRIDGE_LIB_NONE      = 1 << 30
     };
 
