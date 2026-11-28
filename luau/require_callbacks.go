@@ -61,6 +61,19 @@ func goReqJump(ctx C.uintptr_t, path *C.char) (ret C.int) {
 	return C.int(requirerOf(ctx).JumpToAlias(C.GoString(path)))
 }
 
+//export goReqAliasFallback
+func goReqAliasFallback(ctx C.uintptr_t, alias *C.char) (ret C.int) {
+	defer func() {
+		if recover() != nil {
+			ret = C.BRIDGE_NAV_NOT_FOUND
+		}
+	}()
+	if r, ok := requirerOf(ctx).(AliasFallbackRequirer); ok {
+		return C.int(r.ToAliasFallback(C.GoString(alias)))
+	}
+	return C.BRIDGE_NAV_NOT_FOUND
+}
+
 //export goReqToParent
 func goReqToParent(ctx C.uintptr_t) (ret C.int) {
 	defer func() {

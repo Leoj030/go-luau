@@ -18,6 +18,36 @@ var (
 	initNames    = []string{"init.luau", "init.lua"}
 )
 
+// FSOption changes how FSRequirer behaves.
+type FSOption func(*fsRequirer)
+
+// WithConfigFallback registers directories whose .luaurc file is read when a
+// script uses an alias that Luau couldn't find in the configuration files
+// above the script. The directories are paths in fsys ("." is the root) and
+// are tried in the order given. The first .luaurc that defines the alias
+// decides, even if the path it points to doesn't exist. Alias paths in such a
+// file are relative to the directory that holds it, and can't leave fsys.
+//
+// Only .luaurc is read, and only these directories are checked: nothing is
+// searched. A directory that is not a valid path is skipped.
+func WithConfigFallback(dirs ...string) FSOption {
+	return func(r *fsRequirer) {
+		for _, d := range dirs {
+			if dir, ok := cleanFallbackDir(d); ok {
+				r.fallbackDirs = append(r.fallbackDirs, dir)
+			}
+		}
+	}
+}
+
+func cleanFallbackDir(dir string) (string, bool) {
+	p := path.Clean(strings.ReplaceAll(dir, "\\", "/"))
+	if !fs.ValidPath(p) {
+		return "", false
+	}
+	return p, true
+}
+
 // FSRequirer returns a Requirer that serves modules from fsys, following
 // Luau's own rules: the module "lib/util" is the file lib/util.luau or
 // lib/util.lua, or lib/util/init.luau or lib/util/init.lua. A directory with
@@ -33,18 +63,26 @@ var (
 // Aliases whose path is absolute are not supported, since nothing outside
 // fsys is reachable. os.DirFS follows symbolic links, so a link inside the
 // directory can still point outside it. Use a file system that doesn't
-// follow them if that matters to you.
+// follow them if that matters to you. Options such as WithConfigFallback
+// change how aliases are found.
 //
 // The returned Requirer keeps a cursor, so use one per State.
-func FSRequirer(fsys fs.FS) Requirer { return &fsRequirer{fsys: fsys} }
+func FSRequirer(fsys fs.FS, opts ...FSOption) Requirer {
+	r := &fsRequirer{fsys: fsys}
+	for _, opt := range opts {
+		opt(r)
+	}
+	return r
+}
 
 var _ Requirer = (*fsRequirer)(nil)
 
 type fsRequirer struct {
-	fsys       fs.FS
-	anonymous  bool   // the requirer is a chunk without a file, such as "=dostring"
-	modulePath string // a path in fsys without a suffix; "" is the root
-	realPath   string // what modulePath resolves to: a file, a directory, or "." for the root
+	fsys         fs.FS
+	fallbackDirs []string // directories whose .luaurc is read for aliases Luau didn't find
+	anonymous    bool     // the requirer is a chunk without a file, such as "=dostring"
+	modulePath   string   // a path in fsys without a suffix; "" is the root
+	realPath     string   // what modulePath resolves to: a file, a directory, or "." for the root
 }
 
 func (r *fsRequirer) isFile(p string) bool {
@@ -167,6 +205,42 @@ func (r *fsRequirer) Reset(chunkname string) NavResult {
 // JumpToAlias isn't supported: it is only used for paths outside the file
 // system's configuration file, and nothing outside fsys is reachable.
 func (r *fsRequirer) JumpToAlias(path string) NavResult { return NavNotFound }
+
+var _ AliasFallbackRequirer = (*fsRequirer)(nil)
+
+// ToAliasFallback looks for the alias in the .luaurc of each registered
+// directory, in order. The first one that defines it decides.
+func (r *fsRequirer) ToAliasFallback(alias string) NavResult {
+	for _, dir := range r.fallbackDirs {
+		value, ok := r.fallbackAlias(dir, alias)
+		if !ok {
+			continue
+		}
+		target, ok := joinAliasPath(dir, value)
+		if !ok {
+			return NavNotFound
+		}
+		r.anonymous = false
+		r.modulePath = target
+		return r.update()
+	}
+	return NavNotFound
+}
+
+// fallbackAlias reads dir/.luaurc and returns the value of the alias. A
+// missing or broken file counts as not defining it.
+func (r *fsRequirer) fallbackAlias(dir, alias string) (string, bool) {
+	data, err := fs.ReadFile(r.fsys, path.Join(dir, jsonConfigName))
+	if err != nil {
+		return "", false
+	}
+	aliases, err := parseLuaurcAliases(data)
+	if err != nil {
+		return "", false
+	}
+	value, ok := aliases[strings.ToLower(alias)]
+	return value, ok
+}
 
 func (r *fsRequirer) ToParent() NavResult {
 	if r.anonymous {

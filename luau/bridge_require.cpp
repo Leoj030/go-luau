@@ -16,6 +16,7 @@ extern "C" {
     int goReqAllowed(uintptr_t ctx, char* chunkname);
     int goReqReset(uintptr_t ctx, char* chunkname);
     int goReqJump(uintptr_t ctx, char* path);
+    int goReqAliasFallback(uintptr_t ctx, char* alias);
     int goReqToParent(uintptr_t ctx);
     int goReqToChild(uintptr_t ctx, char* name);
     int goReqPresent(uintptr_t ctx);
@@ -69,6 +70,9 @@ static luarequire_NavigateResult req_reset(lua_State*, void* ctx, const char* ch
 }
 static luarequire_NavigateResult req_jump_to_alias(lua_State*, void* ctx, const char* path) {
     return nav(goReqJump((uintptr_t)ctx, (char*)path));
+}
+static luarequire_NavigateResult req_to_alias_fallback(lua_State*, void* ctx, const char* alias) {
+    return nav(goReqAliasFallback((uintptr_t)ctx, (char*)alias));
 }
 static luarequire_NavigateResult req_to_parent(lua_State*, void* ctx) {
     return nav(goReqToParent((uintptr_t)ctx));
@@ -178,7 +182,7 @@ static void req_config_init(luarequire_Configuration* config) {
     config->reset = req_reset;
     config->jump_to_alias = req_jump_to_alias;
     config->to_alias_override = nullptr;
-    config->to_alias_fallback = nullptr;
+    config->to_alias_fallback = req_to_alias_fallback;
     config->to_parent = req_to_parent;
     config->to_child = req_to_child;
     config->is_module_present = req_is_module_present;

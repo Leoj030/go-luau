@@ -211,6 +211,7 @@ Script failures come back as `*luau.Error`, reachable with `errors.As`. `errors.
 - **Converted tables are copies.** To let scripts modify a Go object, use userdata.
 - Call `OpenRequire` before Sandbox.
 - `FSRequirer` resolves a script’s `require` relative to its chunk name: `@dir/x.luau` must exist in the file system, and a `=name` chunk resolves from the root.
+- `WithConfigFallback(dirs...)` makes `FSRequirer` read the `.luaurc` of those directories for an alias Luau couldn't find in the configs above the script. Directories are tried in order, only `.luaurc` is read, and alias paths are relative to the directory that holds the file.
 - `os.DirFS` follows symbolic links, so a link can point outside the directory.
 - A registered module wins over a file with the same path, so a `.luau` stub can describe it for type checkers.
 - Registered module tables are frozen. Tables inside them are not, so call `Freeze` on those if scripts shouldn’t modify them.

@@ -99,6 +99,31 @@ type Requirer interface {
 	Source(loadname string) ([]byte, error)
 }
 
+// AliasFallbackRequirer is a Requirer that can resolve an alias Luau couldn't
+// find in any configuration file above the requiring script. FSRequirer
+// implements it when it is created with WithConfigFallback. A Requirer that
+// doesn't implement it keeps the old behavior: an unknown alias is an error.
+//
+// A Requirer that wraps another one by embedding the Requirer interface does
+// not get this method from it, so forward it yourself:
+//
+//	func (w *wrapper) ToAliasFallback(alias string) luau.NavResult {
+//		if f, ok := w.Requirer.(luau.AliasFallbackRequirer); ok {
+//			return f.ToAliasFallback(alias)
+//		}
+//		return luau.NavNotFound
+//	}
+type AliasFallbackRequirer interface {
+	Requirer
+
+	// ToAliasFallback is Luau's last chance to resolve @alias. alias comes
+	// without the "@" and may be written in any case. On NavSuccess the
+	// cursor must point at the place the alias refers to, and Luau goes on
+	// resolving the rest of the path from there. Any other result makes
+	// require fail with "@alias is not a valid alias".
+	ToAliasFallback(alias string) NavResult
+}
+
 // OpenRequire gives scripts a global require function backed by r.
 //
 // Luau's require resolves paths relative to the calling script, so the
